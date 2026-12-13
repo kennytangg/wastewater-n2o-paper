@@ -1,0 +1,4 @@
+unit,n_seeds,seeds_with_high_state,best_ll_has_high
+L3T1,15,12,True
+L3C1,15,5,False
+L3C2,15,14,False
