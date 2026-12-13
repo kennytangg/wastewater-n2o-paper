@@ -1,0 +1,358 @@
+\PassOptionsToPackage{bookmarks=false}{hyperref}
+\documentclass[a4paper,conference,10pt]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{etoolbox}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{array}
+\usepackage{balance}
+\usepackage{newunicodechar}
+\newunicodechar{₂}{$_2$}
+\newunicodechar{₃}{$_3$}
+\newunicodechar{₄}{$_4$}
+\newunicodechar{₅}{$_5$}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{pgfplots}
+\usepackage{fancyhdr}
+\usepackage{indentfirst}
+\usetikzlibrary{patterns}
+\usepackage{subfig}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}{figures/}} % repository layout, or figures/ beside main.tex
+
+\newcommand{\NtwoO}{N$_2$O}
+\newcommand{\NOthree}{NO$_3^-$}
+\newcommand{\NHfour}{NH$_4^+$}
+
+% Software references written from this file and listed next to references.bib.
+\begin{filecontents*}[overwrite]{software.bib}
+@article{numpy,
+  author  = {C. R. Harris and others},
+  title   = {Array programming with {NumPy}},
+  journal = {Nature},
+  volume  = {585},
+  pages   = {357--362},
+  year    = {2020}
+}
+@article{matplotlib,
+  author  = {J. D. Hunter},
+  title   = {Matplotlib: A {2D} graphics environment},
+  journal = {Comput. Sci. Eng.},
+  volume  = {9},
+  number  = {3},
+  pages   = {90--95},
+  year    = {2007}
+}
+\end{filecontents*}
+
+
+\renewcommand\IEEEkeywordsname{Keywords}
+
+% Caption spacing
+\usepackage[font=footnotesize,skip=3pt]{caption}
+\captionsetup[figure]{labelsep=period, name=Fig.}
+\captionsetup[table]{labelsep=period, name=Table}
+
+% Float spacing 
+\setlength{\textfloatsep}{8pt}
+\setlength{\floatsep}{6pt}
+\setlength{\intextsep}{6pt}
+
+% Table spacing
+\setlength{\tabcolsep}{3pt}
+
+% Section spacing
+\makeatletter
+\patchcmd{\section}{\@startsection{section}{1}{\z@}%
+  {-3.5ex \@plus -1ex \@minus -.2ex}%
+  {2.3ex \@plus.2ex}%
+}{%
+  \@startsection{section}{1}{\z@}%
+  {-2.5ex \@plus -0.8ex \@minus -.2ex}%
+  {1.5ex \@plus.2ex}%
+}{}{}
+\makeatother
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\raggedbottom
+
+\begin{document}
+
+\title{Phase-Dependent Dynamics of Nitrogen Compounds and Dissolved N$_2$O in Wastewater Treatment: Turnover States and Anoxic Carry-Over}
+
+\author{
+\IEEEauthorblockN{Kenny Tang}
+\IEEEauthorblockA{\textit{Computer Science Department} \\
+\textit{School of Computing and Creative Arts} \\
+\textit{Bina Nusantara University}\\
+Jakarta, Indonesia 11480 \\
+kenny.tang@binus.ac.id}
+\and
+\IEEEauthorblockN{Nunung Nurul Qomariyah}
+\IEEEauthorblockA{\textit{Computer Science Department} \\
+\textit{School of Computing and Creative Arts} \\
+\textit{Bina Nusantara University} \\
+Jakarta, Indonesia 11480 \\
+nunung.qomariyah@binus.edu}
+}
+
+\maketitle
+\IEEEpubidadjcol
+
+\begin{abstract}
+Wastewater treatment plants that switch aeration on and off can release nitrous oxide (N$_2$O). Bacteria can remove it while the air is off, but any left over escapes when air returns; this is carry-over. We asked which patterns N$_2$O repeatedly follows and which conditions accompany carry-over. We analysed 505 days of data (2022--2024) from one line of Avedøre treatment plant, Denmark, and repeated the analysis on 2018--2019 data, whose aeration timing we had to infer (97\% accurate on 2024 data). A hidden Markov model, which groups readings into recurring states, found quiet, production and consumption states in both periods, but a separate seasonal high-N$_2$O state only in 2022--2024. Across 9,010 air-off periods, a higher N$_2$O peak and a shorter period consistently went with a larger share of the peak remaining at the end. Both links weakened after excluding persistently high or still-rising cases. Oxygen and temperature showed no consistent association.
+\end{abstract}
+
+\begin{IEEEkeywords}
+nitrous oxide, biological nitrogen removal, intermittent aeration, denitrification, hidden Markov model, fractional logit, replication
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Wastewater treatment plants remove nitrogen so that it does not feed algae and oxygen-depleted zones in coastal waters~\cite{breitburg2018}. Biological removal also releases nitrous oxide (\NtwoO), a potent greenhouse gas and ``the most important depleting substance of stratospheric ozone''~\cite{tian2024}. Inventories assume an emission factor of 0.016~kg \NtwoO-N per kg influent N~\cite{ipcc2019}, yet yearly factors measured at 14 monitored plants range from 0.1 to 8\%~\cite{gruber2021}.
+
+Many plants remove nitrogen in one basin by switching aeration on and off. With air, bacteria turn \NHfour{} into nitrite and then \NOthree{} (nitrification), releasing some \NtwoO. Without air, other bacteria turn \NOthree{} through nitrite, NO and \NtwoO{} into harmless N$_2$ (denitrification)~\cite{kampschreur2009,law2012}. The last step, performed by the enzyme nitrous oxide reductase (NosZ), is ``the only biological pathway for \NtwoO{} consumption''~\cite{zhou2024}, and oxygen has been seen to stop it immediately~\cite{otte1996}. The air-off (anoxic) phase is therefore the main chance to remove \NtwoO. Whatever remains dissolved at its end enters the next aeration, where the air bubbles strip it into the atmosphere. We call this \emph{carry-over}~\cite{law2012,chen2019,vasilaki2020}.
+
+It is less clear how \NtwoO{} behaves over time in a full-scale reactor and when an anoxic phase fails to remove it. We analyse dissolved \NtwoO{} on Line~3 of Avedøre treatment plant, near Copenhagen, to answer two questions:
+\begin{itemize}
+\item \textbf{RQ1:} What recurring states of \NtwoO{} turnover appear in the sensor record, and how do they relate to aeration phase and season?
+\item \textbf{RQ2:} Which anoxic-phase conditions (length, leftover \NOthree, residual dissolved oxygen (DO), temperature and \NtwoO{} peak) are associated with \NtwoO{} remaining unreduced at the end of the phase?
+\end{itemize}
+
+This plant has been studied through phase-split correlations~\cite{chen2019}, neural networks~\cite{hwangbo2021}, a grey-box model~\cite{hansen2025} and microbial community analysis~\cite{valk2022}. To our knowledge, these studies have not described its recurring turnover states with an unsupervised time-series model, or tested carry-over conditions phase by phase on a second period (Section~\ref{sec:related}).
+
+Plant sensor data make these questions hard to answer. Online \NtwoO{} sensors drift~\cite{hansen2024wpt}, and the 2018--2019 record has no aeration signal. Phases from the same day share sludge and load, so treating them as independent makes results look more certain than they are. The plant controller also sets phase length from nitrogen readings, so we can only observe phase length and cannot set it experimentally.
+
+We make two independently processed records, four years apart, comparable through one harmonisation procedure. We then use a hidden Markov model (HMM) to find turnover states without labelled examples, and analyse carry-over phase by phase while accounting for the link between phases of the same day. Both analyses are repeated on the 2018--2019 data.
+
+\section{Related Work}
+\label{sec:related}
+
+Table~\ref{tab:related} compares prior studies with this one. On the 2018--2019 data, Chen \emph{et al.} computed partial correlations separately by aeration phase, with per-sample $p$-values, and described three types of recurring cycle, the third showing incomplete anoxic denitrification and carry-over~\cite{chen2019}. They proposed extending the anoxic phase, guided by the \NHfour{} peak and final \NOthree{} of the preceding aeration, and noted that more data were needed to compare years. A deep neural network on the same data had no explicit phase input~\cite{hwangbo2021}. A genomic study of Line~3 found that 69 of 72 \textit{nosZ} sequences belong to clade~II and that no single species explained the seasonal \NtwoO{} pattern~\cite{valk2022}. A four-plant study of 2018--2023 data found drift or bias in 15 of 18 \NtwoO{} and DO signals and no consistent Spearman pattern with phases pooled~\cite{hansen2024wpt}. The 2022--2024 dataset used here was published without phase modelling~\cite{hansen2024arxiv}. A grey-box model of its February--August 2023 part omitted \NOthree, DO and temperature, described anoxic \NtwoO{} decay with two linear rates and predicted reduction less well than production~\cite{hansen2025}. Daily values have also been related to weather~\cite{paul2026}.
+
+A two-year multi-omics study also linked past difficulty in finding direct correlations to the lack of any single parameter that tracks nitrite and the resulting \NtwoO~\cite{roothans2025}. For turnover states (RQ1), full-scale data have been analysed with change-point detection and static clustering~\cite{vasilaki2018}, which does not model how states follow one another or how long they last; and laboratory work shows that denitrifying enzymes persist under rapid oxic--anoxic switching~\cite{roothans2024}. For carry-over (RQ2), anoxic accumulation in a side-stream sequencing batch reactor (SBR) was linked to stripping during aeration, and a support vector machine (SVM) classifier was proposed to indicate when to extend the anoxic phase~\cite{vasilaki2020}.
+
+\begin{table}[t]
+\caption{Prior Full-Scale Studies Compared With This Work}
+\label{tab:related}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lllccc@{}}
+\toprule
+Study & Data & Method & Ph. & Rep. & Cl.\\
+\midrule
+\cite{chen2019} & Aved.\ 18-19 & Partial corr., 3 types & Y & N & N\\
+\cite{hwangbo2021} & Aved.\ 18-19 & DNN, LSTM, Sobol & N & N & N\\
+\cite{valk2022} & Aved.\ 17-20 & 16S/MAGs, corr. & N & N & N\\
+\cite{hansen2024wpt} & 4 DK plants & Drift, Spearman & N & N & N\\
+\cite{hansen2024arxiv} & Aved.\ 22-24 & Dataset paper & -- & N & N\\
+\cite{hansen2025} & Aved.\ '23 (7m) & Grey-box model & Y & N & N\\
+\cite{paul2026} & Aved.\ 22-24 (d) & Daily weather corr. & N & N & N\\
+\cite{vasilaki2018,vasilaki2020} & NL/IT plants & Cluster; SBR SVM & Y$^*$ & N & N\\
+\midrule
+\textbf{This study} & Aved.\ 2 periods & HMM + frac.\ logit & \textbf{Y} & \textbf{Y} & \textbf{Y}\\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize Ph.: explicit aeration phases ($^*$side-stream SBR in~\cite{vasilaki2020}); Rep.: multi-year same-line replication; Cl.: day-clustered inference. (d): daily means; 7m: Feb--Aug 2023; 2 periods: '22--24 and '18--19.}
+\end{table}
+
+\section{Methodology}
+\label{sec:method}
+
+We first put both records on one grid, correct the \NtwoO{} baseline and infer the aeration phase where it is missing. We then find turnover states with an HMM (RQ1) and model the unreduced \NtwoO{} share of each anoxic phase (RQ2).
+
+\subsection{Plant and Data}
+Avedøre treats wastewater for about 350,000 population equivalents. A controller switches aeration using \NHfour, \NOthree{} and DO readings, so phase lengths vary between cycles~\cite{hansen2024arxiv}. We chose two public Line~3 datasets, recorded four years apart. Both include \NtwoO, \NHfour, \NOthree, DO and temperature, and their 1--5~min sampling resolves individual phases (typically 35--50~min).
+
+The main 2022--2024 record (Mendeley Data~\cite{data_mendeley,hansen2024arxiv}) holds 1-min readings from Tank~1 (T1) with phase codes and quality flags. We excluded data before 12~September 2022 (sensor commissioning) and three multi-day spells without aeration. The 2018--2019 replication record (DTU Data, AMACONOE~\cite{data_dtu,chen2019}) is the 5-min file analysed in~\cite{chen2019}. It is not documented which of its compartments matches T1, so compartments C1 and C2 were analysed separately. On a common 5-min grid, T1 has 145,593 rows and 6,295 usable anoxic phases (median 40~min anoxic, 50~min aerated); C1 and C2 have 96,249 and 96,254 rows and 4,996 and 5,029 phases (median 35 and 40~min), with phases inferred (Section~\ref{sec:phase}).
+
+\subsection{Sensor Harmonisation}
+Readings flagged as bad were removed and signals averaged to 5~min. Dissolved \NtwoO{} returns to near zero between cycles, so its lowest readings show the sensor offset. A published drift correction uses the median of the three smallest readings in each 4-day batch~\cite{hansen2024wpt}; we subtracted their mean instead, then set negative values and values below 0.01~mg N/L to zero, in both records. Stuck or saturated stretches were removed: readings exactly constant for $\ge 30$~min above 0.05~mg N/L, or nearly constant (30-min range below 0.01~mg N/L) above 1.5~mg N/L, the sensor's default upper range~\cite{hansen2024arxiv}.
+
+\subsection{Inferring the Aeration Phase}
+\label{sec:phase}
+The 2018--2019 record has no phase signal, so we inferred it with a histogram gradient-boosting classifier~\cite{sklearn}. Its 21 inputs are smoothed DO, \NHfour{} and \NOthree{} and their changes over the previous and following 5, 15 and 30~min. It was trained on T1 data from 2022--2023, tested on 2024, and compared with a single DO threshold fitted on the training years. For both methods, runs shorter than 10~min were merged into the preceding run.
+
+\subsection{The Anoxic Phase as Unit of Analysis}
+An anoxic phase $j$ was kept when it lay between two aerated phases with no data gap longer than 15~min. The outcome is the share of the phase's \NtwoO{} peak still present at its end,
+\begin{equation}
+y_j=c_j^{\text{end}}/c_j^{\text{peak}},
+\label{eq:outcome}
+\end{equation}
+where $c_j^{\text{peak}}$ is the highest corrected reading in the phase and $c_j^{\text{end}}$ the mean over its last 10~min, so $y_j=0$ means all of the peak was removed and $y_j=1$ none of it (Fig.~\ref{fig:cycle}a). It was computed only when $c_j^{\text{peak}}\ge0.05$~mg N/L. Five conditions were recorded per phase: its length; the \NOthree{} over its last 10~min; the DO 5--15~min after aeration stops (a window that tolerates a small error at an inferred phase edge); the water temperature; and $\ln c_j^{\text{peak}}$, the load to be reduced. Phases of 15~min or less lack the DO window and were not modelled (11, 14 and 15 phases in T1, C1 and C2).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\columnwidth]{fig4_hmm_example_day.png}
+\caption{Two 8-h windows of Tank~1. Grey bands show when air is on; the bottom strip is the decoded HMM state. (a)~\NtwoO{} rises and falls with the aeration cycle; the two dots define the outcome $y$ for one anoxic phase. (b)~\NtwoO{} stays high through repeated aerations. The vertical scales differ.}
+\label{fig:cycle}
+\end{figure}
+
+\subsection{Turnover States: Gaussian Hidden Markov Model}
+\label{sec:hmm}
+An HMM assumes that the reactor is always in one of $K$ unobserved states, each with typical sensor values, and moves between them with fixed probabilities~\cite{rabiner1989}. For RQ1, each 5-min step is described by five standardised features: the \NtwoO{} level $\ell=\ln(1+100c)$, with $c$ in mg N/L; its step change $\Delta\ell$; DO; and the step changes in \NOthree{} and \NHfour. We fitted a diagonal-covariance Gaussian HMM with hmmlearn~\cite{hmmlearn} separately to each unit, keeping the best of five random starts and starting a new sequence after gaps over 15~min. The Viterbi algorithm assigned a state to every step, and each state's self-transition probability gave its expected dwell time.
+
+To choose $K=2,\dots,6$, models trained on the first 75\% of each record were scored by log-likelihood on the last 25\% (three seeds each; December--February in 2018--2019). States were named from their means: \emph{Quiet} (lowest \NtwoO), \emph{Production} (steepest rise), \emph{Consumption} (steepest fall) and a remaining fourth state. For comparison, a four-component diagonal Gaussian mixture and four-cluster $k$-means~\cite{sklearn} were fitted to the same features, with agreement measured by the adjusted Rand index (ARI). Because the fourth state may depend on the model, we also counted high-\NtwoO{} episodes without a model ($>0.3$~mg N/L for $\ge 3$~h) and checked, over 15 random starts, how often $K=4$ produced a high-\NtwoO{} state (mean $\ge 0.25$~mg N/L).
+
+\subsection{Carry-Over Model: Fractional Logit}
+For RQ2, $y_j$ lies between 0 and 1 with many exact zeros (31--34\% of phases; at most 0.1\% exact ones), so its mean was modelled with a fractional logit, a binomial generalised linear model with a logit link~\cite{statsmodels}. Standard errors were clustered by day. Predictors were clipped at their 1st and 99th percentiles and standardised, so each odds ratio (OR) refers to an increase of one standard deviation (SD): an OR above 1 goes with more \NtwoO{} left unreduced, below 1 with less. A finding \emph{replicates} when all three units agree in direction and every 95\% interval excludes 1. Fit was measured by Efron's $R^2 = 1 - \sum_j (y_j - \hat{y}_j)^2 / \sum_j (y_j - \bar{y})^2$ and McFadden's pseudo-$R^2 = 1 - \ell/\ell_0$ (model and null log-likelihoods), also for nested models: peak alone, adding length, adding \NOthree, then adding DO or temperature.
+
+On T1, we checked robustness by using inferred instead of recorded phases, and by reading DO 0--10 instead of 5--15~min into the phase. Every unit was also refitted without phases whose $y_j$ is near 1 almost by construction: those overlapping a high-\NtwoO{} episode (Section~\ref{sec:hmm}) and those peaking in their final 10~min.
+
+\subsection{Implementation}
+The pipeline is written in Python with NumPy~\cite{numpy}, pandas~\cite{pandas}, Matplotlib~\cite{matplotlib}, scikit-learn~\cite{sklearn}, hmmlearn~\cite{hmmlearn} and statsmodels~\cite{statsmodels}. Three Jupyter notebooks run it from the raw data to the result tables and figures.
+
+\section{Results and Discussion}
+\label{sec:results}
+
+Subsections~A--E report the results; F--I interpret them.
+
+\subsection{The Harmonised Records Share One Seasonal Pattern}
+The 2022--2024 sensor had a clear offset: 40\% of its uncorrected 5-min \NtwoO{} readings were negative. Before correction, readings at or below zero made up 41\% in T1 and 11--27\% in C1 and C2. After it, they made up 47\% and 57--58\%. The stuck-sensor rule removed 0.66\% of each 2018--2019 compartment, mostly runs near 2.2~mg N/L. On 35,688 held-out points the phase classifier was 97.0\% accurate, with a recall of 97.1\% for aerated and 96.8\% for anoxic points. A DO threshold of 0.22~mg/L reached only 87.2\% accuracy and 81.6\% anoxic recall. After harmonisation, all three units show the same seasonality, in line with earlier reports for this plant~\cite{chen2019,valk2022,hansen2024wpt}. Monthly mean \NtwoO{} was highest in spring: 0.29~mg N/L in April in T1, 0.26 in April in C1 and 0.36 in May in C2. It was never above 0.10~mg N/L from September to February.
+
+\subsection{Three Turnover States Recur in Every Unit (RQ1)}
+Mean held-out log-likelihood per observation rose steeply from $K=2$ to $K=4$ in T1 ($-4.32$ to $-0.34$) and C2 ($-4.16$ to $-0.55$), and only slowly afterwards. The spread across seeds was wide at $K=2$ (SD 2.01--2.31) and at $K=3$ in T1 (2.01) but narrow at $K=4$ (0.03--0.18). C1 differed: $K=3$ scored above $K=4$ ($-0.82$ vs.\ $-1.13$) and $K=6$ higher still ($-0.65$). We therefore use $K=4$ as a common elbow choice based on T1 and C2, not as the best value for every unit.
+
+At $K=4$ the HMM scored 1.21--1.44 log-likelihood units per observation above the Gaussian mixture (which scored $-1.74$, $-2.34$ and $-1.99$ in T1, C1 and C2). Its visits lasted longer than the mixture's in T1 (55 vs.\ 26~min) but similarly long in C1 (37 vs.\ 36~min) and C2 (35 vs.\ 33~min). They were longer than those of $k$-means everywhere (22--24~min). HMM and mixture assignments agreed closely in 2018--2019 (ARI 0.90 and 0.94) and less in T1 (0.75), so modelling time made a difference mainly in T1.
+
+\begin{table}[t]
+\caption{Hidden States Fitted to Each Unit ($K=4$)}
+\label{tab:states}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \NtwoO & \multicolumn{3}{c}{Change per 5 min} & DO & Time & Air & Dwell\\
+\cmidrule(lr){3-5}
+State & mg N/L & $\Delta\ell$ & \NOthree & \NHfour & mg/L & \% & \% & min\\
+\midrule
+\multicolumn{9}{@{}l}{\emph{T1, 2022--24}}\\
+Quiet & 0.00 & 0.00 & $-0.03$ & $+0.05$ & 0.59 & 44 & 58 & 93\\
+Production & 0.04 & $+0.18$ & $+0.16$ & $-0.11$ & 0.96 & 23 & 77 & 35\\
+Consumption & 0.05 & $-0.26$ & $-0.15$ & $+0.04$ & 0.15 & 17 & 15 & 28\\
+Sustained high & 0.38 & $+0.01$ & $+0.01$ & $-0.03$ & 0.73 & 16 & 61 & 185\\
+\midrule
+\multicolumn{9}{@{}l}{\emph{C1, 2018--19}}\\
+Quiet & 0.00 & 0.00 & $-0.01$ & $+0.05$ & 0.66 & 55 & 64 & 85\\
+Production & 0.03 & $+0.54$ & $+0.09$ & $-0.09$ & 1.06 & 8 & 83 & 11\\
+Consumption & 0.10 & $-0.41$ & $-0.15$ & $+0.08$ & 0.13 & 17 & 14 & 23\\
+Second production & 0.14 & $+0.13$ & $+0.13$ & $-0.17$ & 0.94 & 20 & 67 & 33\\
+\midrule
+\multicolumn{9}{@{}l}{\emph{C2, 2018--19}}\\
+Quiet & 0.00 & 0.00 & 0.00 & $+0.03$ & 0.69 & 53 & 64 & 80\\
+Production & 0.10 & $+0.25$ & $+0.11$ & $-0.20$ & 1.07 & 25 & 76 & 33\\
+Sharp drop & 0.00 & $-1.59$ & $-0.10$ & $+0.21$ & 0.21 & 4 & 35 & 5\\
+Slow decline & 0.15 & $-0.04$ & $-0.12$ & $+0.16$ & 0.08 & 19 & 9 & 25\\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize Values are state means; \NtwoO{} is $\ell$ back-transformed; \NOthree{} and \NHfour{} changes are in mg N/L. Time is share of the record. Air is share of the state's time with aeration on. Dwell is the expected duration of one visit.}
+\end{table}
+
+Three states recur (Table~\ref{tab:states}). \emph{Quiet} has almost no \NtwoO{} and covers about half of the time. \emph{Production} occurs mostly during aeration (76--83\% of its time), with \NtwoO{} and \NOthree{} rising and \NHfour{} falling. \emph{Consumption} occurs mostly without aeration and at low DO, with \NtwoO{} and \NOthree{} falling; in C2 it splits into a brief sharp drop and a slow decline. In T1 the most frequent changes between states (Consumption$\to$Quiet, 0.123 per step; Production$\to$Consumption, 0.113) follow the operating cycle (Fig.~\ref{fig:cycle}a). The direction of \NtwoO{} change partly follows from how states were named, so the accompanying \NOthree{} and \NHfour{} changes are more informative. The model received no phase signal, but DO reflects aeration and the 2018--2019 phases were inferred from these sensors, so those aeration shares are not independent evidence.
+
+\subsection{Sustained High-\NtwoO{} Episodes Recur, but the Fourth State Differs}
+\label{sec:episodes}
+In T1 the fourth state is a sustained high-\NtwoO{} state at about 0.38~mg N/L, ten times the Production level, whose expected dwell of 185~min spans several aeration cycles (Fig.~\ref{fig:cycle}b). It is entered mostly from Production and left mostly to Consumption. It is seasonal (Fig.~\ref{fig:occ}), covering almost half of April and July but at most 11\% of any month from August to February, and it varies between years: 34\% of February 2024 against 2\% of February 2023, and 70\% of April 2023 against 22\% of April 2024. By December all units are mostly quiet (82--85\%), but T1 gets there later, still alternating between Production and Consumption in September and October.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\columnwidth]{fig5_hmm_seasonal_occupancy.png}
+\caption{Monthly share of time in each hidden state. Fourth state: sustained high in T1, second production in C1, slow decline in C2 (Table~\ref{tab:states}); C2's Consumption is its brief sharp drop. T1 pools calendar months across 2022--2024; the 2018--19 months run from March 2018 to February 2019.}
+\label{fig:occ}
+\end{figure}
+
+High-\NtwoO{} episodes nevertheless occur in all three units. Counted without a model, they cover 7.4\%, 4.0\% and 5.9\% of the T1, C1 and C2 records. These are 81, 49 and 58 episodes (14.7--17.4 per 100~days), with median durations of 7.0, 5.2 and 5.2~h and median levels of 0.56, 0.67 and 0.72~mg N/L. Whether the HMM isolates them depends on how $K=4$ uses its fourth state. A high-\NtwoO{} state appeared in 12 of 15 random starts in T1, including the highest-likelihood fit, in 5 of 15 in C1 and in 14 of 15 in C2; yet the highest-likelihood 2018--2019 fits instead split Production (C1) or Consumption (C2).
+
+\subsection{Peak Load and Phase Length Track Carry-Over (RQ2)}
+The \NtwoO{} peak reached 0.05~mg N/L in 55--57\% of anoxic phases; the model covers 3,437 such phases on 370 days in T1, 2,809 on 234 in C1 and 2,764 on 235 in C2. Their median unreduced share was 41\%, 22\% and 29\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{fig6_rq2_forest.png}
+\caption{Conditions associated with \NtwoO{} left unreduced at the end of the anoxic phase. (a)~Odds ratios per SD with day-clustered 95\% intervals. One SD equals 20--25~min (length), 1.85 / 0.72 / 0.91~mg N/L (\NOthree{}, T1 / C1 / C2), 0.12--0.15~mg/L (DO), 3.0--3.6~$^\circ$C (temperature) and 0.79--0.85 in $\ln c^{\text{peak}}$ (2.2--2.3$\times$ peak). (b)~Median unreduced share by phase length; the $>$90~min group holds 253 phases in T1 but only 58 and 70 in C1 and C2.}
+\label{fig:or}
+\end{figure}
+
+Two conditions met the replication criterion (Fig.~\ref{fig:or}a). A one-SD higher \NtwoO{} peak went with 2.7--3.4 times the odds of the unreduced share. A one-SD longer phase had odds ratios of 0.58--0.67. The effect of length is also visible without a model (Fig.~\ref{fig:or}b): the median unreduced share fell from 0.63 in phases up to 30~min to 0.13 at 60--90~min in T1, and from 0.41 to 0.02 in C1, although it rose again beyond 90~min in both 2018--2019 compartments. Leftover \NOthree{} pointed the same way in all units, but its C2 interval included 1 ($p=0.09$). Per additional mg N/L, its OR was similar in T1 (1.38) and C1 (1.45) and weaker in C2 (1.14). In-sample Efron's $R^2$ (T1/C1/C2) was 0.23/0.12/0.28 with peak alone, 0.28/0.13/0.30 adding length and 0.35/0.31/0.34 adding \NOthree. The full model reached 0.36/0.48/0.46 (McFadden 0.21--0.27). This last gain came from temperature in C1 and C2, while DO added $\le 0.005$.
+
+DO and temperature did not replicate. The DO odds ratios fall on both sides of 1, and the T1 association vanished when DO was read 0--10~min into the phase (OR 1.01, $p=0.87$). The temperature OR was above 1 in 2022--2024 but far below 1 in 2018--2019. Refitting T1 with inferred phases barely changed the estimates (length 0.65, peak 2.71), although this check uses mostly training data and cannot rule out inference error in 2018--2019.
+
+\subsection{Sensitivity to High and Still-Rising Phases}
+High-\NtwoO{} episodes overlapped 14\%, 7\% and 11\% of modelled phases in T1, C1 and C2; these had a median unreduced share of 0.98, against 0.25, 0.17 and 0.20 elsewhere. Separately, 15--26\% of phases peaked in their final 10~min (median 0.95--0.99). Removing either group kept both replicated associations but moved most of their odds ratios towards 1, especially for the peak (Table~\ref{tab:sens}). Without late peaks, the C2 interval for leftover \NOthree{} also excluded 1 (1.01--1.27).
+
+\begin{table}[t]
+\caption{Sensitivity: Odds Ratios per SD After Removing Groups of Phases}
+\label{tab:sens}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Phase length} & \multicolumn{3}{c}{\NtwoO{} peak} & \multicolumn{3}{c}{Leftover \NOthree}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+Removed & T1 & C1 & C2 & T1 & C1 & C2 & T1 & C1 & C2\\
+\midrule
+None & 0.67 & 0.59 & 0.58 & 2.70 & 3.26 & 3.38 & 1.81 & 1.31 & 1.12$^\dagger$\\
+Episodes & 0.73 & 0.53 & 0.53 & 1.70 & 2.72 & 2.49 & 1.72 & 1.33 & 1.14$^\dagger$\\
+Late peaks & 0.76 & 0.78 & 0.74 & 2.00 & 2.04 & 2.23 & 1.75 & 1.18 & 1.13\\
+Both & 0.81 & 0.74 & 0.66 & 1.57 & 1.85 & 1.93 & 1.70 & 1.19 & 1.15\\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize $^\dagger$95\% day-clustered interval includes 1; all others exclude it. Phases (T1\,/\,C1\,/\,C2): none removed 3,437\,/\,2,809\,/\,2,764; episodes 2,949\,/\,2,607\,/\,2,448; late peaks 2,918\,/\,2,163\,/\,2,040; both 2,705\,/\,2,099\,/\,1,954.}
+\end{table}
+
+\subsection{Reduction Limited by Capacity and Time}
+Both replicated associations fit a reduction step limited by capacity and time: if NosZ activity is bounded, a larger load needs longer to clear. They do not prove it, because any removal process, including stripping, would also leave less \NtwoO{} after a longer phase. Part of the peak association comes from phases in which \NtwoO{} stayed high or was still rising (Table~\ref{tab:sens}). Noise in $c_j^{\text{peak}}$, the denominator of $y_j$, would bias its slope downward and so cannot explain the positive association. Nor does the 0.01~mg N/L floor: refitting with no floor, or one of 0.005 or 0.02~mg N/L, kept the peak OR between 2.6 and 3.5. Both conditions concern reduction, which a grey-box model predicted less well than production~\cite{hansen2025}. The weaker \NOthree{} association is consistent with competition between \NOthree{} and \NtwoO{} reduction for electrons, as proposed earlier~\cite{chen2019}. At this plant the relative abundance of \textit{nosZ}-carrying \NtwoO{} reducers correlated negatively with \NtwoO{} concentration ($\rho=-0.48$)~\cite{valk2022}, so community composition may act alongside phase conditions; sensor data cannot separate the two.
+
+For RQ1, the HMM adds transitions and dwell times to static clustering~\cite{vasilaki2018}, although its 2018--2019 assignments differed little from a static mixture. In the sustained T1 state, carry-over, described for single cycles~\cite{chen2019}, extends to hours: surplus \NtwoO{} persists across cycles, and rapid switching may keep denitrifying enzymes active during aeration~\cite{roothans2024}. Because model-free counts found such episodes in every unit, the fourth state differs because of how $K=4$ allocates states. It does not mean that 2018--2019 lacked these episodes. For RQ2, requiring day-clustered intervals to agree across two periods and three units is stricter than single-year partial correlations with per-sample $p$-values~\cite{chen2019}.
+
+\subsection{Why Oxygen and Temperature Disagree}
+The inconsistent oxygen result does not contradict laboratory evidence that oxygen stops \NtwoO{} reduction~\cite{otte1996,zhou2024}, or advice to keep oxygen out of anoxic zones~\cite{wunderlin2012}. Residual DO had opposite associations in T1 (OR 0.88) and C1 (OR 1.11) over a narrow range (SD 0.12--0.15~mg/L) and depended on the reading window in T1. The temperature reversal likely reflects seasonal confounding with the \NtwoO{} peak. Temperature has been described as ``the initial trigger, but not the sole direct cause'' of seasonal nitrogen-oxide peaks~\cite{roothans2025}, and its correlation with \NtwoO{} at this plant already changed sign between seasons in 2018--2019~\cite{chen2019}.
+
+\subsection{Implications for Operation}
+Lower oxygen set points have reduced \NtwoO{} at full scale~\cite{chen2019,duan2020}. Our results suggest that operators could also act during the anoxic phase, by extending it when the \NtwoO{} peak is high. Anoxic extension has been proposed using \NHfour{} and \NOthree{} indicators~\cite{chen2019} and an SVM classifier in a side-stream SBR~\cite{vasilaki2020}. Because leftover \NOthree{} did not replicate in C2, and phases over 90~min left more \NtwoO{} in 2018--2019, any such rule needs a controlled trial.
+
+\subsection{Limitations}
+All findings are associations, because the controller sets phase length from \NHfour{} and \NOthree. C1 and C2 are compartments of the same reactor and not independent. The 2018--2019 phase is inferred; the two records were preprocessed differently before our common rule; the clock basis of the older one is undocumented, and its compartment matching T1 is unknown. Neither has nitrite or microbial data, so pathways are not measured. Anoxic \NtwoO{} decreases may reflect dilution or passive stripping as well as biological reduction. $K=4$ is an elbow choice and the fourth state is unit-specific. Phases over 90~min (58 and 70 in C1 and C2) left more \NtwoO{} (Fig.~\ref{fig:or}b); they had about twice the median peak of shorter phases, but the cause is unknown. Finally, we study dissolved rather than emitted \NtwoO, without a controlled trial, on one line of one plant.
+
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+On this line, \NtwoO{} turnover followed the aeration cycle: in T1, where phase was recorded, Production occurred mostly with air and Consumption mostly without it. An HMM given no phase signal recovered quiet, production and consumption states in both periods (RQ1). High-\NtwoO{} episodes lasting hours occurred in both, but the best four-state fit isolated them as a seasonal state only in T1. A higher \NtwoO{} peak and a shorter anoxic phase went with incomplete reduction in all three units, more weakly after removing high or still-rising phases, while residual DO and temperature showed no consistent association (RQ2). The \NtwoO{} peak and the phase length can both be monitored online.
+
+For analyses of this plant, we recommend correcting sensor drift, removing flat-sensor artefacts and checking HMM states against model-free episode counts. Replicating across units with day-clustered intervals also helps to separate stable patterns from sensor and model artefacts. Future work should measure nitrite to resolve pathways, test anoxic extension triggered by the peak in a controlled trial, model emitted gas directly and apply the pipeline to other plants.
+
+\section*{Supplementary Codes}
+All code used in this paper is available at
+\url{https://github.com/kennytangg/wastewater-n2o-paper}.
+Both datasets are publicly available from Mendeley Data~\cite{data_mendeley} and DTU Data (AMACONOE)~\cite{data_dtu}.
+
+\section*{Contributorship}
+Kenny Tang was responsible for the conceptualisation, data processing, software, modelling, analysis, visualisation and writing of this paper. Nunung Nurul Qomariyah supervised the study.
+
+\IEEEtriggeratref{11}
+\bibliographystyle{IEEEtran}
+\bibliography{references,software}
+
+\end{document}
