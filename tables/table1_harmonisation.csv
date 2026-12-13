@@ -1,0 +1,4 @@
+period,unit,rows,neg_share_before,zero_share_before,zero_share_after,mean_N2O_before,mean_N2O_after
+2018-19,L3C1,96249,0.0,0.27,0.583,0.098,0.097
+2018-19,L3C2,96254,0.0,0.113,0.565,0.108,0.107
+2022-24,L3T1,145593,0.398,0.412,0.469,0.087,0.098
